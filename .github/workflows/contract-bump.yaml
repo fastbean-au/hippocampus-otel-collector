@@ -51,6 +51,13 @@ jobs:
           echo "SERVICE_TAG=$tag" >> "$GITHUB_ENV"
 
       - name: Raise the requirement
+        # setup-go exports GOTOOLCHAIN=local, pinning the toolchain to the go directive the bump is
+        # about to raise; a service release that requires a newer Go then fails `go get` outright
+        # (v0.57.2, which requires 1.27.5). auto lets go fetch the toolchain the new pin needs and
+        # raise the directive to match. The verification step needs it as well, to run under the
+        # raised directive.
+        env:
+          GOTOOLCHAIN: auto
         working-directory: hippocampusexporter
         run: |
           set -euo pipefail
@@ -72,6 +79,10 @@ jobs:
       # either way - a red one is the notification that the contract moved under the exporter, which
       # is the whole point - so the failure is recorded, not fatal.
       - name: Build and test against the new contract
+        # As for "Raise the requirement": the directive may just have been raised past the
+        # installed toolchain.
+        env:
+          GOTOOLCHAIN: auto
         if: steps.diff.outputs.changed == 'true'
         id: verify
         continue-on-error: true
